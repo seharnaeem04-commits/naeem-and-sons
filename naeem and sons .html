@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Naeem & Sons - Drinks Menu</title>
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div id="app">
+        <!-- Sidebar -->
+        <aside class="fixed left-0 top-0 h-full w-64 bg-white border-r hidden lg:flex flex-col p-6 z-50">
+            <div class="flex items-center gap-3 mb-10">
+                <div class="w-10 h-10 bg-red-600 rounded-xl flex items-center justify-center text-white shadow-lg">
+                    <i data-lucide="glass-water"></i>
+                </div>
+                <h1 class="text-xl font-black uppercase tracking-tight">Naeem <span class="text-red-600">Sons</span></h1>
+            </div>
+            <nav class="space-y-2 flex-1">
+                <button onclick="switchTab('dashboard')" id="btn-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold bg-red-600 text-white shadow-md">
+                    <i data-lucide="layout-dashboard" size="18"></i> Drinks Menu
+                </button>
+                <button onclick="showAdminModal()" id="btn-inventory" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50 hidden">
+                    <i data-lucide="package" size="18"></i> Inventory Control
+                </button>
+            </nav>
+            <button id="admin-toggle-btn" onclick="handleAdminToggle()" class="py-3 text-[10px] font-black uppercase border-2 border-dashed border-slate-100 rounded-xl text-slate-400 hover:border-red-200 hover:text-red-600 transition-all">
+                Admin Secure Login
+            </button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="lg:ml-64 p-6 lg:p-10 pb-32">
+            <header class="flex justify-between items-center mb-10">
+                <h2 id="page-title" class="text-3xl font-black uppercase tracking-tighter">Taza Maal</h2>
+                <button onclick="toggleCart(true)" class="bg-slate-900 text-white px-6 py-4 rounded-2xl flex items-center gap-4 hover:scale-105 active:scale-95 transition-all shadow-xl">
+                    <i data-lucide="shopping-cart" size="20"></i>
+                    <span id="cart-total-display" class="font-black">Rs.0</span>
+                </button>
+            </header>
+
+            <!-- Dashboard View -->
+            <div id="view-dashboard" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8">
+                <!-- Items will be injected here -->
+                <div id="loading-spinner" class="col-span-full py-20 text-center flex flex-col items-center">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600"></div>
+                    <p class="mt-4 font-bold text-slate-400">Bottles load ho rahi hain...</p>
+                </div>
+            </div>
+
+            <!-- Inventory View -->
+            <div id="view-inventory" class="max-w-4xl mx-auto space-y-8 hidden">
+                <div class="bg-white p-8 rounded-[2.5rem] border-2 border-slate-100 shadow-sm">
+                    <h3 class="text-xl font-black uppercase mb-8 flex items-center gap-3 text-red-600"><i data-lucide="plus"></i> Naya Item Dalein</h3>
+                    <div class="grid md:grid-cols-2 gap-10">
+                        <div class="space-y-5">
+                            <input type="text" id="new-item-name" placeholder="Bottle ka Naam" class="w-full bg-slate-50 p-4 rounded-xl font-bold border-none focus:ring-2 ring-red-500 outline-none">
+                            <input type="number" id="new-item-price" placeholder="Qeemat (PKR)" class="w-full bg-slate-50 p-4 rounded-xl font-bold border-none focus:ring-2 ring-red-500 outline-none">
+                            <div class="grid grid-cols-1 gap-4">
+                                <label class="bg-slate-900 text-white p-4 rounded-xl font-black uppercase text-[10px] flex items-center justify-center gap-2 cursor-pointer">
+                                    <i data-lucide="upload" size="16"></i> Photo Upload Karein
+                                    <input type="file" id="photo-upload" class="hidden" onchange="handleFileUpload(event)">
+                                </label>
+                            </div>
+                            <button onclick="saveItem()" id="btn-save-item" class="w-full bg-red-600 text-white p-5 rounded-2xl font-black uppercase tracking-widest shadow-xl">List Mein Shamil Karein</button>
+                        </div>
+                        <div id="image-preview" class="bg-slate-50 rounded-3xl border-4 border-dashed border-slate-100 flex items-center justify-center overflow-hidden min-h-[300px]">
+                            <i data-lucide="image" size="60" class="text-slate-200"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-[2.5rem] border shadow-sm overflow-hidden">
+                    <div id="inventory-list" class="divide-y"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Cart Sidebar -->
+        <div id="cart-sidebar" class="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex justify-end hidden">
+            <div class="w-full max-w-md bg-white h-full p-8 flex flex-col shadow-2xl">
+                <div class="flex justify-between items-center mb-10">
+                    <h3 class="text-2xl font-black uppercase tracking-tighter">Aapka Order</h3>
+                    <button onclick="toggleCart(false)" class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center"><i data-lucide="x"></i></button>
+                </div>
+                <div id="cart-items-container" class="flex-1 space-y-4 overflow-y-auto pr-2 custom-scrollbar"></div>
+                <div class="pt-8 border-t mt-6 bg-white">
+                    <div class="flex justify-between items-center mb-8">
+                        <span class="font-black uppercase text-xs text-slate-400">Kul Qeemat</span>
+                        <span id="cart-total-final" class="text-3xl font-black text-slate-900">Rs.0</span>
+                    </div>
+                    <button onclick="processOrder()" class="w-full bg-red-600 text-white py-6 rounded-3xl font-black uppercase tracking-widest shadow-2xl active:scale-95 transition-all">WhatsApp Par Order Bheinjein</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registration Modal -->
+        <div id="modal-reg" class="fixed inset-0 z-[110] bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4 hidden">
+            <div class="bg-white w-full max-w-sm rounded-[3rem] p-10 shadow-2xl">
+                <h3 class="text-2xl font-black uppercase text-center mb-8">Delivery Details</h3>
+                <div class="space-y-5">
+                    <input id="reg-name" type="text" placeholder="Aapka Naam" class="w-full bg-slate-100 p-4 rounded-2xl font-bold">
+                    <input id="reg-phone" type="tel" placeholder="WhatsApp Number" class="w-full bg-slate-100 p-4 rounded-2xl font-bold">
+                    <textarea id="reg-address" placeholder="Pura Pata (Address)" class="w-full bg-slate-100 p-4 rounded-2xl font-bold h-24"></textarea>
+                    <button onclick="getLocation()" id="btn-location" class="w-full flex items-center justify-center gap-3 p-5 rounded-2xl border-2 border-dashed border-red-200 text-red-600 font-black uppercase text-[10px]">
+                        <i data-lucide="map-pin"></i> Google Map Location Pin Karein
+                    </button>
+                    <button onclick="saveProfileAndOrder()" class="w-full bg-slate-900 text-white py-6 rounded-3xl font-black uppercase">Confirm & Order</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Login Modal -->
+        <div id="modal-admin" class="fixed inset-0 z-[120] bg-slate-900/80 flex items-center justify-center p-4 hidden">
+            <div class="bg-white w-full max-w-xs rounded-[3rem] p-10 shadow-2xl text-center">
+                <h3 class="text-xl font-black uppercase mb-8">Admin Access</h3>
+                <input id="admin-pass" type="password" placeholder="Passcode" class="w-full bg-slate-100 p-5 rounded-2xl text-center font-black tracking-[1em] mb-4">
+                <button onclick="verifyAdmin()" class="w-full bg-red-600 text-white py-5 rounded-2xl font-black uppercase">Unlock</button>
+                <button onclick="closeAdminModal()" class="w-full py-2 text-slate-400 font-bold text-[10px] mt-2">WAPAS</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+        // Environment Variables
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'naeem-sons-beverages';
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        const WHATSAPP_NUMBER = "923055539449";
+        const ADMIN_PASS = "naeem786";
+
+        // Global State
+        let db, auth, user, profile = null;
+        let inventory = [];
+        let cart = {};
+        let currentImage = null;
+
+        async function init() {
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // RULE 3: Auth First
+                const authInit = async () => {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+                await authInit();
+
+                onAuthStateChanged(auth, async (u) => {
+                    user = u;
+                    if (u) {
+                        // User Profile Path: RULE 1
+                        const profileRef = doc(db, 'artifacts', appId, 'users', u.uid, 'profile_data', 'main');
+                        const snap = await getDoc(profileRef);
+                        if (snap.exists()) profile = snap.data();
+                        
+                        // Start listeners
+                        listenToInventory();
+                    }
+                });
+                lucide.createIcons();
+            } catch (err) {
+                console.error("Initialization Error:", err);
+            }
+        }
+
+        function listenToInventory() {
+            if (!user) return;
+            // Public Data Path: RULE 1
+            const invRef = collection(db, 'artifacts', appId, 'public', 'data', 'inventory');
+            // RULE 2: Simple query (no orderBy/where)
+            onSnapshot(invRef, (snap) => {
+                inventory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderUI();
+            }, (error) => {
+                console.error("Firestore Permission/Path Error:", error);
+            });
+        }
+
+        window.renderUI = () => {
+            const dashboard = document.getElementById('view-dashboard');
+            const adminList = document.getElementById('inventory-list');
+            if (!dashboard) return;
+
+            dashboard.innerHTML = inventory.length ? '' : '<div class="col-span-full py-20 text-center opacity-20"><p class="font-black italic">Abhi koi stock nahi hai...</p></div>';
+            
+            inventory.forEach(item => {
+                const qty = cart[item.id] || 0;
+                dashboard.innerHTML += `
+                    <div class="bg-white rounded-[2.5rem] p-6 shadow-sm border border-slate-100 group transition-all hover:shadow-xl">
+                        <div class="h-60 bg-slate-50 rounded-3xl mb-6 overflow-hidden flex items-center justify-center relative">
+                            <img src="${item.imageUrl || ''}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/300?text=Drink'">
+                            <div class="absolute top-4 right-4 bg-red-600 text-white px-4 py-1.5 rounded-full font-black text-xs">Rs.${item.price}</div>
+                        </div>
+                        <h3 class="text-xl font-black uppercase mb-6 truncate">${item.name}</h3>
+                        ${qty > 0 ? `
+                            <div class="flex items-center justify-between bg-slate-100 rounded-2xl p-1.5">
+                                <button onclick="window.updateCartCount('${item.id}', -1)" class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-red-600 shadow-sm"><i data-lucide="minus"></i></button>
+                                <span class="font-black text-lg">${qty}</span>
+                                <button onclick="window.updateCartCount('${item.id}', 1)" class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-emerald-600 shadow-sm"><i data-lucide="plus"></i></button>
+                            </div>
+                        ` : `
+                            <button onclick="window.updateCartCount('${item.id}', 1)" class="w-full bg-slate-900 text-white font-black py-4 rounded-2xl uppercase text-xs hover:bg-red-600 transition-colors">Add To Cart</button>
+                        `}
+                    </div>
+                `;
+            });
+
+            adminList.innerHTML = '';
+            inventory.forEach(item => {
+                adminList.innerHTML += `
+                    <div class="flex items-center justify-between p-5 hover:bg-slate-50">
+                        <div class="flex items-center gap-5">
+                            <img src="${item.imageUrl}" class="w-16 h-16 rounded-2xl object-cover shadow-sm">
+                            <div><p class="font-black text-sm uppercase">${item.name}</p><p class="text-red-600 font-bold text-xs">Rs.${item.price}</p></div>
+                        </div>
+                        <button onclick="window.deleteItem('${item.id}')" class="w-12 h-12 flex items-center justify-center text-slate-200 hover:text-red-600"><i data-lucide="trash-2"></i></button>
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+            updateTotals();
+        };
+
+        window.updateCartCount = (id, delta) => {
+            cart[id] = (cart[id] || 0) + delta;
+            if (cart[id] <= 0) delete cart[id];
+            renderUI();
+            if (!document.getElementById('cart-sidebar').classList.contains('hidden')) renderCartItems();
+        };
+
+        function updateTotals() {
+            let total = 0;
+            inventory.forEach(i => { if(cart[i.id]) total += i.price * cart[i.id]; });
+            document.getElementById('cart-total-display').innerText = `Rs.${total}`;
+            document.getElementById('cart-total-final').innerText = `Rs.${total}`;
+        }
+
+        window.renderCartItems = () => {
+            const container = document.getElementById('cart-items-container');
+            container.innerHTML = '';
+            inventory.forEach(item => {
+                if (cart[item.id]) {
+                    container.innerHTML += `
+                        <div class="flex gap-4 p-4 bg-slate-50 rounded-3xl items-center border border-slate-100">
+                            <img src="${item.imageUrl}" class="w-14 h-14 rounded-2xl object-cover">
+                            <div class="flex-1">
+                                <h5 class="font-black text-[11px] uppercase">${item.name}</h5>
+                                <p class="text-slate-400 font-bold text-[10px]">${cart[item.id]} x Rs.${item.price}</p>
+                            </div>
+                            <p class="font-black text-sm text-red-600">Rs.${item.price * cart[item.id]}</p>
+                        </div>
+                    `;
+                }
+            });
+        };
+
+        window.saveItem = async () => {
+            if (!user) return;
+            const name = document.getElementById('new-item-name').value;
+            const price = document.getElementById('new-item-price').value;
+            if (!name || !price || !currentImage) return alert("Puri tafseel dalein!");
+            
+            try {
+                const btn = document.getElementById('btn-save-item');
+                btn.disabled = true;
+                btn.innerText = "Saving...";
+                
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'inventory'), {
+                    name, 
+                    price: Number(price), 
+                    imageUrl: currentImage, 
+                    createdAt: Date.now()
+                });
+                
+                document.getElementById('new-item-name').value = '';
+                document.getElementById('new-item-price').value = '';
+                currentImage = null;
+                document.getElementById('image-preview').innerHTML = '<i data-lucide="image" size="60" class="text-slate-200"></i>';
+                lucide.createIcons();
+            } finally {
+                document.getElementById('btn-save-item').disabled = false;
+                document.getElementById('btn-save-item').innerText = "List Mein Shamil Karein";
+            }
+        };
+
+        window.deleteItem = async (id) => {
+            if (!user) return;
+            if (confirm("Kya aap ise nikalna chahte hain?")) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'inventory', id));
+            }
+        };
+
+        window.handleFileUpload = (e) => {
+            const file = e.target.files[0];
+            if (file && file.size > 800000) return alert("File size 800KB se choti rakhein.");
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                currentImage = reader.result;
+                document.getElementById('image-preview').innerHTML = `<img src="${currentImage}" class="w-full h-full object-cover">`;
+            };
+            if (file) reader.readAsDataURL(file);
+        };
+
+        window.switchTab = (tab) => {
+            document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+            document.getElementById('view-inventory').classList.toggle('hidden', tab !== 'inventory');
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('bg-red-600', 'text-white');
+                b.classList.add('text-slate-500');
+            });
+            document.getElementById(`btn-${tab}`).classList.add('bg-red-600', 'text-white');
+        };
+
+        window.toggleCart = (show) => {
+            document.getElementById('cart-sidebar').classList.toggle('hidden', !show);
+            if (show) renderCartItems();
+        };
+
+        window.showAdminModal = () => document.getElementById('modal-admin').classList.remove('hidden');
+        window.closeAdminModal = () => document.getElementById('modal-admin').classList.add('hidden');
+
+        window.verifyAdmin = () => {
+            if (document.getElementById('admin-pass').value === ADMIN_PASS) {
+                document.getElementById('btn-inventory').classList.remove('hidden');
+                document.getElementById('admin-toggle-btn').innerText = "Logout Admin";
+                switchTab('inventory');
+                closeAdminModal();
+            } else alert("Galat Code!");
+        };
+
+        window.handleAdminToggle = () => {
+            if (document.getElementById('btn-inventory').classList.contains('hidden')) showAdminModal();
+            else {
+                document.getElementById('btn-inventory').classList.add('hidden');
+                document.getElementById('admin-toggle-btn').innerText = "Admin Secure Login";
+                switchTab('dashboard');
+            }
+        };
+
+        window.processOrder = () => {
+            if (profile) sendWhatsApp();
+            else document.getElementById('modal-reg').classList.remove('hidden');
+        };
+
+        window.getLocation = () => {
+            const btn = document.getElementById('btn-location');
+            btn.innerText = "Wait...";
+            navigator.geolocation.getCurrentPosition((pos) => {
+                window.locLink = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+                btn.innerText = "Location Pin Ho Gayi!";
+                btn.classList.add('bg-emerald-50', 'text-emerald-600');
+            }, () => alert("Location nahi mil saki. Setting se check karein."));
+        };
+
+        window.saveProfileAndOrder = async () => {
+            const name = document.getElementById('reg-name').value;
+            const phone = document.getElementById('reg-phone').value;
+            const address = document.getElementById('reg-address').value;
+            if (!name || !phone || !address) return alert("Puri details bharein!");
+
+            profile = { name, phone, address, loc: window.locLink || '' };
+            // Private User Data Path: RULE 1
+            await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'profile_data', 'main'), profile);
+            document.getElementById('modal-reg').classList.add('hidden');
+            sendWhatsApp();
+        };
+
+        function sendWhatsApp() {
+            let msg = `🚀 *NAEEM & SONS ORDER*%0A%0A`;
+            msg += `👤 *Customer:* ${profile.name}%0A🏠 *Pata:* ${profile.address}%0A`;
+            if (profile.loc) msg += `📍 *Maps:* ${profile.loc}%0A`;
+            msg += `%0A🛒 *Items:*%0A`;
+            let total = 0;
+            inventory.forEach(i => {
+                if (cart[i.id]) {
+                    msg += `- ${i.name} (${cart[i.id]}x) = Rs.${i.price * cart[i.id]}%0A`;
+                    total += i.price * cart[i.id];
+                }
+            });
+            msg += `%0A💰 *TOTAL BILL: Rs.${total}*`;
+            window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, '_blank');
+            cart = {};
+            renderUI();
+            toggleCart(false);
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
